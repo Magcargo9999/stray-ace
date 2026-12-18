@@ -213,7 +213,10 @@ SA.Main = (() => {
       const zw = R.zoom || SA.CFG.ZOOM;   // 시야 배율 반영
       R.mouseWorld.x = R.cam.x + (I.mouse.x - cv.width / 2) / zw;
       R.mouseWorld.y = R.cam.y + (I.mouse.y - cv.height / 2) / zw;
-      SA.Raid.update(rdt);
+      // 한 번에 1/60초보다 길게 진행하지 않는다 (v0.120): 프레임이 떨어져도 탄이 판정을 건너뛰지 않고 패턴 모양이 같다.
+      // 고주사율 화면은 그대로 매 프레임 한 번. 눌린 키는 첫 조각에서만 읽힌다
+      { let left = rdt, n = 0;
+        while (left > 1e-6 && SA.R && n < 4) { const d = Math.min(left, 1 / 60); SA.Raid.update(d); left -= d; if (n++ === 0 && left > 1e-6) I.endFrame(); } }
       if (SA.R && !SA.Loading.active()) SA.Render.draw(ctx, SA.R);   // 출격 로딩이 덮고 있으면 뒤는 그리지 않는다
     } else if (scene !== 'raid' && document.querySelector('#hangar').style.display === 'none') {   // 격납고가 떠 있으면 뒤 캔버스는 그리지 않는다
       // 메뉴 배경: 별만 흐른다

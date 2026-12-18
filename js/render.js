@@ -140,6 +140,21 @@ SA.Render = (() => {
     const f = (k, t) => `rgb(${Math.round(r * k + 255 * t)},${Math.round(g * k + 255 * t)},${Math.round(b * k + 255 * t)})`;
     return (toneC[col] = { d: f(0.22, 0), l: f(0.45, 0.55) });
   };
+  // 적 탄 그림 캐시 (v0.120 최적화): 원 4겹을 매 프레임 그리지 않고, 색·크기·배율별로 한 번 그려 둔 조각을 찍는다
+  const bulC = new Map();
+  const bulSpr = (col, r, orb, Zw) => {
+    const key = col + '|' + r + '|' + (orb ? 1 : 0) + '|' + Zw;
+    let s = bulC.get(key); if (s) return s;
+    const S = Math.max(1, Zw), h = r + 1, d = Math.ceil(h * 2 * S);
+    const c = document.createElement('canvas'); c.width = c.height = d;
+    const x = c.getContext('2d'); x.setTransform(S, 0, 0, S, d / 2, d / 2);
+    const disc = (k, f) => { x.fillStyle = f; x.beginPath(); x.arc(0, 0, r * k, 0, 6.29); x.fill(); };
+    if (orb) { const t = tones(col); disc(1, t.d); disc(0.8, col); disc(0.52, t.l); disc(0.24, '#fff'); }   // 보스 탄 (v0.95 구슬형)
+    else { disc(1, col); disc(0.5, '#fff'); }
+    if (bulC.size > 600) bulC.clear();
+    bulC.set(key, s = { c, h: d / 2 / S, col, r, orb, Zw });
+    return s;
+  };
   const RIFT_J = [0, 0.35, -0.25, 0.5, -0.4, 0.3, -0.2, 0.45, 0];   // 틈 아래 가장자리 들쭉날쭉 (고정)
   const dust = Array.from({ length: 70 }, () => ({ x: Math.random() * 600 - 150, y: Math.random() * 340, v: 8 + Math.random() * 10, s: Math.random() < 0.3 ? 1.4 : 0.9, a: 0.15 + Math.random() * 0.3 }));
   // 현재 페이즈 (등장 중 = 0, 이긴 뒤 = 마지막 값 유지)
@@ -409,20 +424,14 @@ SA.Render = (() => {
     if (!P.dead) drawPlayer(ctx, R);
     SA.FX.draw(ctx, R);   // v0.114 이펙트 층: 기체 위, 적 탄 아래 (탄막을 가리지 않는다)
     // 적 탄 (맨 위: 가장 잘 보여야 한다)
-    for (const b of R.eb) {
-      if (!vis(b.x, b.y, 8)) continue;
-      const col = b.frz > 0 ? '#cfe3ff' : b.col;
-      if (R.arena) {   // 보스 탄 (v0.95 구슬형): 어두운 외곽선 + 색 몸통 + 밝은 안쪽 + 흰 점. 외곽선은 보이는 크기 안쪽이라 판정(반지름 ×0.72)과 어긋나지 않는다
-        const t = tones(col);
-        ctx.fillStyle = t.d; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.29); ctx.fill();
-        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.8, 0, 6.29); ctx.fill();
-        ctx.fillStyle = t.l; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.52, 0, 6.29); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.24, 0, 6.29); ctx.fill();
-        continue;
+    { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; const orb = !!R.arena;
+      for (const b of R.eb) {
+        if (!vis(b.x, b.y, 8)) continue;
+        const col = b.frz > 0 ? '#cfe3ff' : b.col;
+        let sp = b._spr; if (!sp || sp.col !== col || sp.r !== b.r || sp.orb !== orb || sp.Zw !== Zw) sp = b._spr = bulSpr(col, b.r, orb, Zw);
+        ctx.drawImage(sp.c, Math.round((b.x - sp.h) * Zw) / Zw, Math.round((b.y - sp.h) * Zw) / Zw, sp.h * 2, sp.h * 2);   // 화면 픽셀에 맞춰 찍는다 (보간 없이 빠르게)
       }
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.29); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.5, 0, 6.29); ctx.fill();
-    }
+      ctx.imageSmoothingEnabled = sm; }
     // 번개·광선 (EMP 부채꼴, 충전 캐논)
     for (const b of R.bolts) {
       ctx.strokeStyle = b.col; ctx.lineWidth = 1.4; ctx.globalAlpha = Math.min(1, b.life * 10);

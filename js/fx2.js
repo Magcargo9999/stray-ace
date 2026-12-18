@@ -24,9 +24,22 @@ SA.FX = (() => {
     const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))); c.globalAlpha = a; c.fillStyle = col;
     for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1);
   };
+  // 도트 그림 캐시 (v0.120 최적화): 고리·디더 원은 점 수백 개라 매 프레임 찍으면 무겁다. 모양별로 한 번 그려 두고 통째로 찍는다
+  const bmC = new Map();
+  const bm = (key, w, h, paint) => {
+    let o = bmC.get(key); if (o) return o;
+    if (bmC.size > 900) bmC.clear();
+    o = document.createElement('canvas'); o.width = Math.max(1, w); o.height = Math.max(1, h);
+    const x = o.getContext('2d'); paint(x); bmC.set(key, o); return o;
+  };
   const ringPx = (c, x, y, r, col, a = 1, skip = 0, th = 1) => {
-    const n = Math.max(10, Math.round(r * TAU * 1.1)); c.globalAlpha = a; c.fillStyle = col;
-    for (let q = 0; q < n; q++) { if (skip && q % skip === 0) continue; const t = q / n * TAU; c.fillRect(Math.round(x + Math.cos(t) * r), Math.round(y + Math.sin(t) * r), th, th); }
+    if (a <= 0 || r <= 0) return;
+    r = Math.round(r * 2) / 2; const Rr = Math.ceil(r) + th, S = 2 * Rr + 1;
+    const o = bm('r' + r + col + skip + th, S, S, (q) => {
+      const n = Math.max(10, Math.round(r * TAU * 1.1)); q.fillStyle = col;
+      for (let i = 0; i < n; i++) { if (skip && i % skip === 0) continue; const t = i / n * TAU; q.fillRect(Rr + Math.round(Math.cos(t) * r), Rr + Math.round(Math.sin(t) * r), th, th); }
+    });
+    c.globalAlpha = a; c.drawImage(o, Math.round(x) - Rr, Math.round(y) - Rr);
   };
   const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const glow = (c, x, y, r, col, a) => {
@@ -36,13 +49,18 @@ SA.FX = (() => {
   };
   const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const bay = (x, y) => (B4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
-  const dDisc = (c, cx, cy, r, col, a = 1, softe = 0.35) => {   // 가장자리가 도트 디더로 번지는 원
-    const Rr = Math.ceil(r + 1); c.globalAlpha = a; c.fillStyle = col;
-    for (let y = -Rr; y <= Rr; y++) for (let x = -Rr; x <= Rr; x++) {
-      const d = Math.hypot(x, y) / r; if (d > 1) continue;
-      const k = d < 1 - softe ? 1 : 1 - (d - (1 - softe)) / softe;
-      if (k >= bay(x + 64, y + 64)) c.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1);
-    }
+  const dDisc = (c, cx, cy, r, col, a = 1, softe = 0.35) => {   // 가장자리가 도트 디더로 번지는 원 (캐시)
+    if (a <= 0 || r <= 0) return;
+    r = Math.round(r * 2) / 2; const Rr = Math.ceil(r + 1), S = 2 * Rr + 1;
+    const o = bm('d' + r + col + softe, S, S, (q) => {
+      q.fillStyle = col;
+      for (let y = -Rr; y <= Rr; y++) for (let x = -Rr; x <= Rr; x++) {
+        const d = Math.hypot(x, y) / r; if (d > 1) continue;
+        const k = d < 1 - softe ? 1 : 1 - (d - (1 - softe)) / softe;
+        if (k >= bay(x + 64, y + 64)) q.fillRect(x + Rr, y + Rr, 1, 1);
+      }
+    });
+    c.globalAlpha = a; c.drawImage(o, Math.round(cx) - Rr, Math.round(cy) - Rr);
   };
   const sparkle = (c, x, y, arm, col, tip, a = 1) => {
     const n = Math.round(arm); if (n < 1) return; const X = Math.floor(x), Y = Math.floor(y); c.globalAlpha = a;
