@@ -22,6 +22,7 @@ SA.Render = (() => {
   const load = (done) => {
     const list = [['poi_distress', 'assets/poi_distress.png'], ['hex', 'assets/hex_hull.png'], ['beacon', 'assets/beacon.png'], ['hexTurret', 'assets/hex_turret.png'], ['swift', 'assets/swift_hull.png'], ['ace', SA.SHIPS.ace.img], ['bastion', 'assets/bastion_hull.png'], ['arsenal', 'assets/arsenal_hull.png'], ['flame', 'assets/engine_flame.png'], ['ast_rock', 'assets/m_rock.png'], ['ast_planet', 'assets/m_planetoid.png'], ['ast_shard', 'assets/m_shard.png'], ['box_crate', 'assets/box_crate.png'], ['box_locked', 'assets/box_locked.png'], ['sub_drone', 'assets/sub_drone.png'], ['poi_wreck', 'assets/poi_wreck.png'], ['poi_pod', 'assets/poi_pod.png'], ['sub_mg', 'assets/p_mg.png'], ['sub_flamer', 'assets/p_flamer.png'], ['sub_mine', 'assets/p_mine.png'], ['sub_sdrone', 'assets/p_sdrone.png'], ['sub_intercept', 'assets/p_intercept.png'], ['sub_hturret', 'assets/p_hturret.png'], ['sub_chain', 'assets/p_chain.png'], ['i_pod', 'assets/i_pod.png']];
     for (const g of ['ships', 'enemies', 'subs']) for (const id in SA.PX2X[g]) list.push(['px_' + g + '_' + id, SA.PX2X[g][id]]);   // 2배 진짜 도트 (v0.121)
+    Object.keys(SA.PX2X.paths).forEach((src, i) => list.push(['pxp_' + i, SA.PX2X.paths[src]]));   // 부품 UI 그림 (v0.124)
     for (const id in SA.ENEMIES) { const d = SA.ENEMIES[id]; if (!d.img) continue; list.push(['en_' + id, d.img]);
       if (d.anim) for (let k = 1; k < d.anim.n; k++) list.push(['en_' + id + '_' + k, d.img.replace(/_0\.png$/, '_' + k + '.png')]); }   // 애니메이션 프레임 xxx_0..n-1.png
     for (const id in SA.ITEMS) if (SA.ITEMS[id].img) list.push(['it_' + id, SA.ITEMS[id].img]);
@@ -72,6 +73,7 @@ SA.Render = (() => {
     for (const id in SA.PX2X.ships) { const d = SA.SHIPS[id]; if (d && d.img && IMG['px_ships_' + id]) PXP[d.img] = IMG['px_ships_' + id]; }
     for (const id in SA.PX2X.enemies) { const d = SA.ENEMIES[id]; if (d && d.img && IMG['px_enemies_' + id] && !PXP[d.img]) PXP[d.img] = IMG['px_enemies_' + id]; }
     for (const id in SA.PX2X.subs) { const d = SA.PARTS[id]; if (d && d.img && IMG['px_subs_' + id]) PXP[d.img] = IMG['px_subs_' + id]; }
+    Object.keys(SA.PX2X.paths).forEach((src, i) => { const im = IMG['pxp_' + i]; if (im) { im.px = true; PXP[src] = im; } });
     // 엄폐물: 크기 단계별로 미리 축소 (작은 원본은 그대로 확대)
     for (const k of ['rock', 'shard']) if (IMG['ast_' + k]) {
       const im = IMG['ast_' + k]; pre['ast_' + k] = [24, 48, 96].map(d => { const s = d * Z / Math.max(im.width, im.height); return shrink(im, im.width * s, im.height * s); });

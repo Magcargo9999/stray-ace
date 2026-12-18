@@ -597,7 +597,7 @@ SA.Hangar = (() => {
     }
     if (benchSel) {
       const p = benchSel, d = SA.PARTS[p.id], r = p.dur / p.max;
-      right.appendChild(h('div', 'iinfo', `${partIcon(p, 46)}<div><b>${SA.partHtml(p)}</b><div class="small"><span class="tier t-${SA.partTier(p)}">${SA.partTier(p)}</span> ${equipped.has(p.uid) ? '<span class="dim">· 장착 중</span>' : ''}</div></div>`));
+      right.appendChild(h('div', 'iinfo', `${partIcon(p, 56)}<div><b>${SA.partHtml(p)}</b><div class="small"><span class="tier t-${SA.partTier(p)}">${SA.partTier(p)}</span> ${equipped.has(p.uid) ? '<span class="dim">· 장착 중</span>' : ''}</div></div>`));
       right.appendChild(h('div', 'small', `내구도 <span class="db wide"><i style="width:${r * 100}%;background:${durCol(r)}"></i></span> ${Math.round(p.dur)}/${Math.round(p.max)} · 성능 ${Math.round(SA.Combat.eff(p) * 100)}%`));
       right.appendChild(h('div', 'small desc', SA.partFullDesc(p)));
       const acts = h('div', 'acts');

@@ -446,6 +446,9 @@ SA.PX2X = {
   enemies: { raven: 'assets/px2x/raven.png', mimic: 'assets/px2x/raven.png', n_serena: 'assets/px2x/serena.png', n_volk: 'assets/px2x/volk.png' },
   subs: { mg: 'assets/px2x/m2_mg.png', flamer: 'assets/px2x/m2_flamer.png', mine: 'assets/px2x/m2_mine.png', sdrone: 'assets/px2x/m2_sdrone.png',
           intercept: 'assets/px2x/m2_intercept.png', hturret: 'assets/px2x/m2_hturret.png', chain: 'assets/px2x/m2_chain.png', drone: 'assets/px2x/m2_drone.png' },
+  // 부품 그림 (UI 전용: 장비창·작업대·창고). 원본 경로 → 2배 도트. 주무기는 가로판(창고 3×1)·세로판(정사각 칸) 둘 다
+  paths: Object.assign({}, ...['pulse', 'lance', 'sniper', 'glass', 'swarm'].map(k => ({ [`assets/p_${k}.png`]: `assets/px2x/u_${k}.png`, [`assets/p_${k}_v.png`]: `assets/px2x/u_${k}_v.png` })),
+    ...['scatter', 'missile', 'purge', 'shield', 'emp', 'harpoon', 'dump', 'cannon'].map(k => ({ [`assets/p_${k}.png`]: `assets/px2x/u_${k}.png` })), { 'assets/sensor.png': 'assets/px2x/u_sensor.png' }),
 };
 
 
