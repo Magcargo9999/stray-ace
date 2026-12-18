@@ -440,13 +440,13 @@ SA.KIND_NAME = { mchip: '개조 칩', pbp: '행성 설계도', mat: '재료', um
 // 강화·행성 레시피에 상위 재료 추가 (한 번만)
 for (const id in SA.RECIPES) Object.assign(SA.RECIPES[id].mats, SA.UMAT_ADD(id));
 // 2배 진짜 도트 (v0.121): 게임 화면(월드)에서만 쓰는 그림. 월드 1칸 = 도트 2×2 = 화면 1픽셀. 축소·번짐 없이 그대로 그린다.
-// v0.122부터 격납고·작업대·창고·로딩 UI도 이 그림을 정수배로 쓴다 (render.js pxSrc·pxScale). 파일은 원본을 보고 만든 별도 그림 (assets/px2x/), 원본은 그대로
+// 전투 화면(기체·장착 장비·적)에서만 쓴다. 장비창·격납고·작업대·창고·로딩은 원본(img) 그대로 (사용자 결정 v0.125). 파일은 원본을 보고 만든 별도 그림 (assets/px2x/)
 SA.PX2X = {
   ships: { ace: 'assets/px2x/ace.png', hex: 'assets/px2x/hex.png', swift: 'assets/px2x/swift.png', bastion: 'assets/px2x/bastion.png', arsenal: 'assets/px2x/arsenal.png' },
   enemies: { raven: 'assets/px2x/raven.png', mimic: 'assets/px2x/raven.png', n_serena: 'assets/px2x/serena.png', n_volk: 'assets/px2x/volk.png' },
   subs: { mg: 'assets/px2x/m2_mg.png', flamer: 'assets/px2x/m2_flamer.png', mine: 'assets/px2x/m2_mine.png', sdrone: 'assets/px2x/m2_sdrone.png',
           intercept: 'assets/px2x/m2_intercept.png', hturret: 'assets/px2x/m2_hturret.png', chain: 'assets/px2x/m2_chain.png', drone: 'assets/px2x/m2_drone.png' },
-  // 부품 그림 (UI 전용: 장비창·작업대·창고). 원본 경로 → 2배 도트. 주무기는 가로판(창고 3×1)·세로판(정사각 칸) 둘 다
+  // 부품 2배 도트 (v0.124에 찍음). v0.125부터 장비창·작업대·창고는 원본 그림을 쓰고 이 그림은 '기체에 달린 모습'용으로 보관 — 아직 주무기·액티브는 기체에 그리지 않아 안 불러온다
   paths: Object.assign({}, ...['pulse', 'lance', 'sniper', 'glass', 'swarm'].map(k => ({ [`assets/p_${k}.png`]: `assets/px2x/u_${k}.png`, [`assets/p_${k}_v.png`]: `assets/px2x/u_${k}_v.png` })),
     ...['scatter', 'missile', 'purge', 'shield', 'emp', 'harpoon', 'dump', 'cannon'].map(k => ({ [`assets/p_${k}.png`]: `assets/px2x/u_${k}.png` })), { 'assets/sensor.png': 'assets/px2x/u_sensor.png' }),
 };

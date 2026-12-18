@@ -1,6 +1,6 @@
 ![STRAY//ACE](assets/thumbnail.png)
 
-# STRAY//ACE 프로토타입 v0.124
+# STRAY//ACE 프로토타입 v0.125
 
 바로 플레이: https://magcargo9999.github.io/stray-ace/
 
@@ -17,7 +17,7 @@
 - `js/combat.js` 조작·무기·적 AI·탄막·그레이즈 / `js/raid.js` 맵 생성·POI·줍기·침식·탈출·정산
 - `js/render.js` 그리기·HUD / `js/inventory.js` 격자 UI·Tab 창 / `js/hangar.js` 격납고
 - `js/audio.js` 효과음·배경음악 (Web Audio 합성, 파일 없음)
-- `assets/` 기체 도트 (받은 그대로, 색 변경 없음) · `assets/px2x/` 2배 진짜 도트 (월드 1칸 = 도트 2×2, 원본을 보고 만든 별도 그림). 전투 화면과 격납고·작업대·창고·로딩 UI 모두 이 그림을 정수배로 쓴다 · `bgm_lumina.mp3` 루미나 보스곡 · `lumina_*.png` 루미나 도트 (평소 3프레임 + 발악 불꽃 3프레임)
+- `assets/` 기체 도트 (받은 그대로, 색 변경 없음) · `assets/px2x/` 2배 진짜 도트 (월드 1칸 = 도트 2×2, 원본을 보고 만든 별도 그림). 전투 화면(기체에 달린 모습)에서만 쓰고, 장비창·격납고·작업대·창고·로딩은 원본 그대로 · `bgm_lumina.mp3` 루미나 보스곡 · `lumina_*.png` 루미나 도트 (평소 3프레임 + 발악 불꽃 3프레임)
 
 ## 1단계에 들어간 것
 기체 4종 · 파일럿 5명 · 적 4종 + 네임드 레이븐 + 심연의 사냥꾼 · 폐광 소행성대 1맵 ·

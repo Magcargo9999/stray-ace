@@ -235,23 +235,21 @@ SA.HangarScene = (() => {
 
   // 기체 그림: 위에서 본 도트를 '세워 둔' 모습으로. 장착한 서브무기도 얹는다
   const SHIPSIL = {};
-  const shipImg = (id) => SA.Render.pxShip(id) || (id === 'hex' ? SA.Render.IMG.hex : SA.Render.IMG[id]);   // 2배 진짜 도트가 있으면 그것
+  const shipImg = (id) => id === 'hex' ? SA.Render.IMG.hex : SA.Render.IMG[id];
   // 서브무기를 '위를 조준한' 모습으로: [회전, 왼쪽 위 x, y, 폭, 높이] (월드 칸, 전투 화면 render.js와 같은 값)
   const SUBPOSE = { mg: [-Math.PI / 2, -4.6, -4.45, 12, 8.9], flamer: [-Math.PI / 2, -4.15, -3.13, 12, 8.66], intercept: [-Math.PI / 2, -5.2, -5.3, 11, 10], chain: [-Math.PI / 2, -2.5, -2.55, 14, 5.1],
     hturret: [0, -3.5, -6.6, 7, 12], mine: [Math.PI / 2, -5.5, -3.23, 11, 6.46], drone: [0, -5.5, -5.5, 11, 11], sdrone: [-Math.PI / 2, -4.95, -6, 9.9, 12] };
   const FILTC = {};
   const drawShipAt = (id, cx, cy, maxW, maxH, opt = {}) => {
     const s = SA.SHIPS[id]; let im = shipImg(id); if (!s) return;
-    let sc = Math.min(maxW / s.size[0], maxH / s.size[1]), smooth = id !== 'hex';
-    if (im && im.px) { const [kp, sm] = SA.Render.pxScale(sc / 2); sc = kp * 2; smooth = sm; }   // 2배 도트는 정수배로, 번짐 없이
-    const w = s.size[0] * sc, h = s.size[1] * sc;
-    const ox = Math.round(cx - w / 2), oy = Math.round(cy - h / 2);
+    const sc = Math.min(maxW / s.size[0], maxH / s.size[1]), w = s.size[0] * sc, h = s.size[1] * sc;
+    const ox = cx - w / 2, oy = cy - h / 2;
     ctx.save();
     if (opt.alpha) ctx.globalAlpha = opt.alpha;
     // 필터(흑백 홀로그램 등)는 매 프레임 쓰면 무겁다 → 표시 크기로 한 번 걸러 둔 그림을 쓴다
     if (opt.filter && im) {
       const key = id + '|' + opt.filter + '|' + Math.ceil(w) + 'x' + Math.ceil(h); let fc = FILTC[key];
-      if (!fc) { fc = document.createElement('canvas'); fc.width = Math.ceil(w); fc.height = Math.ceil(h); const fx = fc.getContext('2d'); fx.imageSmoothingEnabled = smooth; fx.filter = opt.filter; fx.drawImage(im, 0, 0, fc.width, fc.height); FILTC[key] = fc; }
+      if (!fc) { fc = document.createElement('canvas'); fc.width = Math.ceil(w); fc.height = Math.ceil(h); const fx = fc.getContext('2d'); fx.imageSmoothingEnabled = id !== 'hex'; fx.filter = opt.filter; fx.drawImage(im, 0, 0, fc.width, fc.height); FILTC[key] = fc; }
       im = fc;
     }
     if (opt.flame && SA.Render.IMG.flame && s.flames) {
@@ -260,20 +258,20 @@ SA.HangarScene = (() => {
     }
     if (im && opt.rim) {   // 밝은 테두리 (흰빛 실루엣을 1~2px 둘레에)
       const key = id + '@' + Math.round(w) + 'x' + Math.round(h); let sil = SHIPSIL[key];
-      if (!sil) { sil = document.createElement('canvas'); sil.width = Math.ceil(w); sil.height = Math.ceil(h); const sx2 = sil.getContext('2d'); sx2.imageSmoothingEnabled = smooth; sx2.drawImage(im, 0, 0, w, h); sx2.globalCompositeOperation = 'source-in'; sx2.fillStyle = '#d8e6ff'; sx2.fillRect(0, 0, w, h); SHIPSIL[key] = sil; }
+      if (!sil) { sil = document.createElement('canvas'); sil.width = Math.ceil(w); sil.height = Math.ceil(h); const sx2 = sil.getContext('2d'); sx2.imageSmoothingEnabled = id !== 'hex'; sx2.drawImage(im, 0, 0, w, h); sx2.globalCompositeOperation = 'source-in'; sx2.fillStyle = '#d8e6ff'; sx2.fillRect(0, 0, w, h); SHIPSIL[key] = sil; }
       ctx.globalAlpha = (opt.alpha || 1) * 0.55; for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) ctx.drawImage(sil, ox + dx, oy + dy); ctx.globalAlpha = opt.alpha || 1;
     }
-    if (im) { ctx.imageSmoothingEnabled = smooth; ctx.drawImage(im, ox, oy, w, h); }
+    if (im) { ctx.imageSmoothingEnabled = id !== 'hex'; ctx.drawImage(im, ox, oy, w, h); }
     if (id === 'hex' && SA.Render.IMG.hexTurret) { ctx.imageSmoothingEnabled = false; const mw = 13 * sc; ctx.drawImage(SA.Render.IMG.hexTurret, ox + s.mount[0] * w - mw / 2, oy + s.mount[1] * h - mw / 2, mw, mw); }
     if (opt.subs) {   // 서브무기: 전투 화면과 같은 자리에 작은 포탑
       const lo = P().loadouts[id] || {}, mxp = ox + s.mount[0] * w, myp = oy + s.mount[1] * h;
       (lo.sub || []).forEach((uid, i) => {
         const pt = uid && P().parts.find(x => x.uid === uid), m = s.subMounts && s.subMounts[i]; if (!pt || !m) return;
         const tx = mxp + m[0] * sc, ty = myp + m[1] * sc, kk = sc * (s.subScale || 1);
-        const base = SA.GALAXY && SA.GALAXY[pt.id] ? SA.GALAXY[pt.id].base : pt.id, spr = SA.Render.pxSub(base), ps = SUBPOSE[base];
-        if (spr && ps) {   // 2배 진짜 도트 장비를 전투 화면과 같은 자리·크기로 (위를 조준)
-          const q = kk / 2; ctx.save(); ctx.translate(Math.round(tx), Math.round(ty)); ctx.rotate(ps[0]); ctx.imageSmoothingEnabled = q % 1 !== 0;
-          ctx.drawImage(spr, Math.round(ps[1] * spr.width / ps[3] * q), Math.round(ps[2] * spr.height / ps[4] * q), spr.width * q, spr.height * q); ctx.restore(); return;
+        const base = SA.GALAXY && SA.GALAXY[pt.id] ? SA.GALAXY[pt.id].base : pt.id, im = SA.Render.IMG['sub_' + base], ps = SUBPOSE[base];
+        if (im && ps) {   // 격납고는 원래 장비 그림 (전투 화면과 같은 자리·크기, 위를 조준)
+          ctx.save(); ctx.translate(tx, ty); ctx.rotate(ps[0]); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(im, ps[1] * kk, ps[2] * kk, ps[3] * kk, ps[4] * kk); ctx.restore(); return;
         }
         ctx.fillStyle = '#0b1120'; ctx.fillRect(tx - 2 * kk, ty - 6 * kk, 4 * kk, 8 * kk);
         ctx.fillStyle = '#8f9bb8'; ctx.fillRect(tx - 1 * kk, ty - 5 * kk, 2 * kk, 6 * kk);
