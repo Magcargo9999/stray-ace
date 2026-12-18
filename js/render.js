@@ -35,6 +35,23 @@ SA.Render = (() => {
       im.src = src;
     }
   };
+  // ── 2배 진짜 도트를 UI에 그리는 도우미 ──
+  const PXP = {};   // 원본 경로 → 2배 도트 이미지
+  const pxOf = (path) => (path && PXP[path]) || null;
+  const pxShip = (id) => IMG['px_ships_' + id] || null;
+  const pxSub = (id) => IMG['px_subs_' + id] || null;
+  // 2배 도트 이미지를 f배로 그려야 할 때: 1배 이상이면 정수배로 내려 번짐 없이, 1배보다 작으면 0.5배(= 월드 1칸)로 부드럽게
+  const pxScale = (f) => f >= 1 ? [Math.floor(f), false] : f >= 0.5 ? [0.5, true] : [f, true];
+  // HTML <img>용: box px 칸에 정수배로 키운 그림 (CSS는 img.px = 줄이지 않고 그대로, 칸 가운데)
+  const pxURL = {};
+  const pxSrc = (path, box) => {
+    const im = pxOf(path); if (!im) return path;
+    const key = path + '@' + box; if (pxURL[key]) return pxURL[key];
+    const [k, sm] = pxScale(Math.min(box / im.width, box / im.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = sm; x.drawImage(im, 0, 0, c.width, c.height);
+    return (pxURL[key] = c.toDataURL());
+  };
   const prep = () => {
     for (const id of ['swift', 'bastion', 'arsenal', 'ace']) {
       const s = SA.SHIPS[id];
@@ -51,6 +68,10 @@ SA.Render = (() => {
     for (const id in SA.PX2X.ships) if (px('px_ships_' + id) && id !== 'hex') pre[id] = IMG['px_ships_' + id];
     for (const id in SA.PX2X.enemies) if (px('px_enemies_' + id)) pre['en_' + id] = IMG['px_enemies_' + id];
     for (const id in SA.PX2X.subs) if (px('px_subs_' + id)) pre['sub_' + id] = IMG['px_subs_' + id];
+    // UI(격납고·작업대·창고·로딩)도 같은 2배 도트를 쓰도록 원본 경로 → 2배 도트 표를 만든다
+    for (const id in SA.PX2X.ships) { const d = SA.SHIPS[id]; if (d && d.img && IMG['px_ships_' + id]) PXP[d.img] = IMG['px_ships_' + id]; }
+    for (const id in SA.PX2X.enemies) { const d = SA.ENEMIES[id]; if (d && d.img && IMG['px_enemies_' + id] && !PXP[d.img]) PXP[d.img] = IMG['px_enemies_' + id]; }
+    for (const id in SA.PX2X.subs) { const d = SA.PARTS[id]; if (d && d.img && IMG['px_subs_' + id]) PXP[d.img] = IMG['px_subs_' + id]; }
     // 엄폐물: 크기 단계별로 미리 축소 (작은 원본은 그대로 확대)
     for (const k of ['rock', 'shard']) if (IMG['ast_' + k]) {
       const im = IMG['ast_' + k]; pre['ast_' + k] = [24, 48, 96].map(d => { const s = d * Z / Math.max(im.width, im.height); return shrink(im, im.width * s, im.height * s); });
@@ -64,6 +85,12 @@ SA.Render = (() => {
     const d = SA.ITEMS[id], c = document.createElement('canvas'), im = d.img && IMG['it_' + id], q = im ? 48 : 16;   // 도트 원본이 있으면 칸당 48px로 크게
     c.width = d.w * q; c.height = d.h * q;
     const x = c.getContext('2d');
+    const pim = pxOf(d.img);
+    if (pim) {   // 2배 진짜 도트: 칸에 들어가는 가장 큰 정수배로, 번짐 없이
+      const [k, sm] = pxScale(Math.min(c.width / pim.width, c.height / pim.height)), w = Math.round(pim.width * k), hh = Math.round(pim.height * k);
+      x.imageSmoothingEnabled = sm; x.drawImage(pim, (c.width - w) >> 1, (c.height - hh) >> 1, w, hh);
+      iconCache[id] = c; return c;
+    }
     if (im) {   // 칸 안에 비율 유지로 맞춘다 (색·모양은 그대로, 크기만)
       const s = Math.min(c.width / im.width, c.height / im.height) * 0.94, w = Math.round(im.width * s), hh = Math.round(im.height * s);
       x.imageSmoothingEnabled = true; x.drawImage(shrink(im, w, hh), (c.width - w) >> 1, (c.height - hh) >> 1);
@@ -1173,5 +1200,5 @@ SA.Render = (() => {
     }
   };
 
-  return { load, loadProgress, draw, icon, iconSrc, IMG, pre, flashOf };
+  return { load, loadProgress, draw, icon, iconSrc, IMG, pre, flashOf, pxOf, pxShip, pxSub, pxScale, pxSrc };
 })();

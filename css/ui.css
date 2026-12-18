@@ -441,3 +441,7 @@ h3 { margin: 6px 0 8px; font-size: 15px; color: #cfe3ff; } h4 { margin: 10px 0 6
 #brief-strip { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 41; cursor: pointer; border-color: #ffd166; }
 #brief-strip .bhint { margin-top: 6px; font-size: 11px; color: #8f9bb8; }
 .dc-tabs { display: flex; gap: 6px; margin-bottom: 8px; } .dc-tabs .btn.on { border-color: #ffd166; color: #ffd166; }
+
+/* 2배 진짜 도트 (v0.121): 이미 칸에 맞는 정수배로 키운 그림이라 더 늘리지 않고 칸 가운데에 그대로 (번짐 없이) */
+img.px { object-fit: scale-down !important; image-rendering: pixelated !important; }
+.ptile img.pimg.px, .ps img.pimg.px { width: 56px; height: 56px; }   /* 작은 장비 도트가 2배로 들어가게 */

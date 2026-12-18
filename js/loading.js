@@ -53,9 +53,11 @@ SA.Loading = (() => {
   const makeSprite = (S, H) => {
     const key = S.shipId + ':' + H; if (spriteCache[key]) return spriteCache[key];
     const s = S.s, hull = S.hull; if (!hull || !hull.naturalWidth) return null;
-    const k0 = Math.min(H * 0.24, 190) / s.size[1], k = S.shipId === 'hex' ? Math.max(1, Math.round(k0)) : k0;   // 32px 도트는 정수배
+    const k0 = Math.min(H * 0.24, 190) / s.size[1];
+    let k = S.shipId === 'hex' ? Math.max(1, Math.round(k0)) : k0, sm = S.shipId !== 'hex';   // 32px 도트는 정수배
+    if (hull.px) { const [kp, s2] = SA.Render.pxScale(k0 / 2); k = kp * 2; sm = s2; }   // 2배 진짜 도트: 정수배, 번짐 없이
     const sw = s.size[0] * k, sh = s.size[1] * k, c = off(sw, sh), x = c.getContext('2d');
-    x.imageSmoothingEnabled = S.shipId !== 'hex'; x.imageSmoothingQuality = 'high';
+    x.imageSmoothingEnabled = sm; x.imageSmoothingQuality = 'high';
     x.drawImage(hull, 0, 0, c.width, c.height);
     if (S.tur && S.tur.naturalWidth) { x.imageSmoothingEnabled = false; x.drawImage(S.tur, s.mount[0] * sw - 6.5 * k, s.mount[1] * sh - 6.5 * k, 13 * k, 13 * k); }
     return (spriteCache[key] = { c, k, sw: c.width, sh: c.height });
@@ -74,7 +76,7 @@ SA.Loading = (() => {
     const prof = SA.profile, shipId = (prof && SA.SHIPS[prof.ship]) ? prof.ship : 'hex', s = SA.SHIPS[shipId];
     const G = (SA.Render && SA.Render.IMG) || {};   // 게임이 이미 불러 둔 이미지를 쓴다
     st = { t: 0, dt: 1 / 60, last: performance.now(), opt, stars: makeStars(), s, shipId,
-      hull: G[shipId] || img(s.img), tur: shipId === 'hex' ? (G.hexTurret || (s.turretImg && img(s.turretImg))) : null,
+      hull: G['px_ships_' + shipId] || G[shipId] || img(s.img), tur: shipId === 'hex' ? (G.hexTurret || (s.turretImg && img(s.turretImg))) : null,
       flame: G.flame || img('assets/engine_flame.png'), glow: glowC || (glowC = makeGlow()), bg: null, sprite: null,
       prog: 0, exitT: -1, lastW: -1, lastPct: -1 };
     size(); addEventListener('resize', size);

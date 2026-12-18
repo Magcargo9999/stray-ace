@@ -418,6 +418,7 @@ SA.PARTS.sdrone.img = 'assets/p_sdrone.png';   // 방패 드론 도트 (볼록�
 SA.PARTS.intercept.img = 'assets/p_intercept.png';   // 요격 레이저 포탑 도트 (포신이 오른쪽 = 조준 방향)
 SA.PARTS.hturret.img = 'assets/p_hturret.png';   // 유도탄 포탑 도트 (발사 방향이 위)
 SA.PARTS.chain.img = 'assets/p_chain.png';   // 전기 사슬 도트 (집게가 오른쪽 = 조준 방향)
+SA.PARTS.drone.img = 'assets/sub_drone.png';   // 추적 드론 도트 (전투 화면 그림. UI에서는 2배 도트판을 쓴다)
 SA.PARTS.purge.img = 'assets/p_purge.png';   // 정화 펄스 도트
 SA.PARTS.shield.img = 'assets/p_shield.png';   // 일시 방패 도트
 SA.PARTS.emp.img = 'assets/p_emp.png';   // EMP 충격파 도트
@@ -439,7 +440,7 @@ SA.KIND_NAME = { mchip: '개조 칩', pbp: '행성 설계도', mat: '재료', um
 // 강화·행성 레시피에 상위 재료 추가 (한 번만)
 for (const id in SA.RECIPES) Object.assign(SA.RECIPES[id].mats, SA.UMAT_ADD(id));
 // 2배 진짜 도트 (v0.121): 게임 화면(월드)에서만 쓰는 그림. 월드 1칸 = 도트 2×2 = 화면 1픽셀. 축소·번짐 없이 그대로 그린다.
-// 원본(img)은 격납고·로딩·창고 UI에서 그대로 쓴다. 파일은 원본을 보고 만든 별도 그림 (assets/px2x/)
+// v0.122부터 격납고·작업대·창고·로딩 UI도 이 그림을 정수배로 쓴다 (render.js pxSrc·pxScale). 파일은 원본을 보고 만든 별도 그림 (assets/px2x/), 원본은 그대로
 SA.PX2X = {
   ships: { ace: 'assets/px2x/ace.png', hex: 'assets/px2x/hex.png', swift: 'assets/px2x/swift.png', bastion: 'assets/px2x/bastion.png', arsenal: 'assets/px2x/arsenal.png' },
   enemies: { raven: 'assets/px2x/raven.png', mimic: 'assets/px2x/raven.png', n_serena: 'assets/px2x/serena.png', n_volk: 'assets/px2x/volk.png' },

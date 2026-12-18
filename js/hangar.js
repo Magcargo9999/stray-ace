@@ -151,7 +151,9 @@ SA.Hangar = (() => {
 
   // ── 공용: 부품 그림 · 툴팁 · 비교 ──
   const KIND_IC = { main: 'pt_main', sub: 'pt_sub', act: 'pt_act', pas: 'pt_pas', obs: 'pt_obs' };
-  const partIcon = (p) => { const d = SA.PARTS[p.id]; return d.img ? `<img class="pimg" src="${d.img}">` : ico(KIND_IC[d.slot] || 'pt_pod', 'pimg'); };
+  // 부품 그림. 2배 진짜 도트가 있으면 칸(box px)에 맞는 정수배로 키운 그림을 번짐 없이 보여 준다
+  const pimg = (src, box = 34, cls = 'pimg') => { const px = SA.Render.pxOf(src); return `<img class="${cls}${px ? ' px' : ''}" src="${px ? SA.Render.pxSrc(src, box) : src}">`; };
+  const partIcon = (p, box = 34) => { const d = SA.PARTS[p.id]; return d.img ? pimg(d.img, box) : ico(KIND_IC[d.slot] || 'pt_pod', 'pimg'); };
   const durCol = (r) => r >= 0.5 ? '#5dffb0' : r > 0 ? '#ffd166' : '#ff4d6d';
   const partTipHtml = (p) => `<b>${SA.partHtml(p)}</b> <span class="dim">${SA.partTier(p)}</span><br><span class="desc">${SA.partFullDesc(p)}</span><br>내구도 ${Math.round(p.dur)} / ${Math.round(p.max)} · 성능 ${Math.round(SA.Combat.eff(p) * 100)}%`;
   const partTip = (e, p) => SA.UI.showTipHtml(e, partTipHtml(p));
@@ -210,7 +212,7 @@ SA.Hangar = (() => {
     const mid = h('div', 'smid'); mid.appendChild(shipCanvas(prof.ship, 200));
     const slot = (key, kind, idx, uid) => {
       const p = uid && part(uid), r = p ? p.dur / p.max : 0;
-      const s = h('div', 'ps' + (p ? ' t-' + SA.partTier(p) : ' empty'), `${p ? partIcon(p) : '<span class="plus">+</span>'}<span class="kk">${key}</span>${p ? `<span class="db"><i style="width:${r * 100}%;background:${durCol(r)}"></i></span>` : ''}`);
+      const s = h('div', 'ps' + (p ? ' t-' + SA.partTier(p) : ' empty'), `${p ? partIcon(p, 56) : '<span class="plus">+</span>'}<span class="kk">${key}</span>${p ? `<span class="db"><i style="width:${r * 100}%;background:${durCol(r)}"></i></span>` : ''}`);
       s.onmouseenter = (e) => SA.UI.showTipHtml(e, p ? partTipHtml(p) : `${key} — 비어 있음`); s.onmouseleave = SA.UI.hideTip;
       s.onclick = (e) => pickPart(e, kind, idx);
       s.oncontextmenu = (e) => { e.preventDefault(); if (p) { setSlot(kind, idx, null); } };
@@ -295,10 +297,11 @@ SA.Hangar = (() => {
     const s = SA.SHIPS[id], c = document.createElement('canvas');
     c.width = size; c.height = size; c.className = 'shipimg';
     const x = c.getContext('2d');
-    const k = Math.min(size * 0.9 / s.size[0], size * 0.9 / s.size[1]), w = s.size[0] * k, hh = s.size[1] * k;
-    const im = id === 'hex' ? SA.Render.IMG.hex : SA.Render.IMG[id];
-    x.imageSmoothingEnabled = id !== 'hex';
-    if (im) x.drawImage(im, (size - w) / 2, (size - hh) / 2, w, hh);
+    const px = SA.Render.pxShip(id), im = px || (id === 'hex' ? SA.Render.IMG.hex : SA.Render.IMG[id]);
+    let k = Math.min(size * 0.9 / s.size[0], size * 0.9 / s.size[1]);
+    if (px) { const [kp, sm] = SA.Render.pxScale(k / 2); k = kp * 2; x.imageSmoothingEnabled = sm; } else x.imageSmoothingEnabled = id !== 'hex';   // 2배 도트는 정수배로
+    const w = s.size[0] * k, hh = s.size[1] * k;
+    if (im) x.drawImage(im, Math.round((size - w) / 2), Math.round((size - hh) / 2), w, hh);
     if (id === 'hex' && SA.Render.IMG.hexTurret) { x.imageSmoothingEnabled = false; const m = 13 * k; x.drawImage(SA.Render.IMG.hexTurret, (size - w) / 2 + s.mount[0] * w - m / 2, (size - hh) / 2 + s.mount[1] * hh - m / 2, m, m); }
     return c;
   };
@@ -317,7 +320,7 @@ SA.Hangar = (() => {
     const m = h('div', 'ctx wide pick');
     if (!opts.length) m.appendChild(h('div', 'dim small pad', '끼울 부품이 없다 — 작업대에서 만든다'));
     for (const p of opts) {
-      const r = p.dur / p.max, b = h('button', 'prow', `${partIcon(p)}<span class="nm">${SA.partHtml(p)}</span><span class="cmp">${cmpHtml(p, cur)}</span><span class="db"><i style="width:${r * 100}%;background:${durCol(r)}"></i></span>`);
+      const r = p.dur / p.max, b = h('button', 'prow', `${partIcon(p, 28)}<span class="nm">${SA.partHtml(p)}</span><span class="cmp">${cmpHtml(p, cur)}</span><span class="db"><i style="width:${r * 100}%;background:${durCol(r)}"></i></span>`);
       b.onmouseenter = (ev) => partTip(ev, p); b.onmouseleave = SA.UI.hideTip;
       b.onclick = () => setSlot(kind, idx, p.uid); m.appendChild(b);
     }
@@ -489,7 +492,7 @@ SA.Hangar = (() => {
         const r = SA.RECIPES[rid], d = SA.PARTS[rid]; if (!r || !d || d.slot !== cat) continue;
         const fromOk = !r.from || prof.parts.some(p => p.id === r.from), lock = !SA.Bench.canTier(d.tier);
         const ok = !lock && fromOk && Object.keys(r.mats).every(k => have(k) >= r.mats[k]);
-        rows.push({ ok, lock, id: rid, pin: true, tier: d.tier, isNew: (prof.newRecipes || []).includes(rid), html: `${d.img ? `<img class="pimg" src="${d.img}">` : ico(KIND_IC[d.slot], 'pimg')}<span class="nm" style="color:${SA.TIER_COL[d.tier]}">${d.name}</span><span class="mats">${r.from ? `<span class="mat ${fromOk ? 'ok' : 'bad'}">${SA.PARTS[r.from].name} <span class="nd">필요 1</span><span class="sl">/</span><span class="hv">${fromOk ? '있음' : '없음'}</span></span>` : ''}${matIcons(r.mats, have)}</span>`, tip: `<b>${d.name}</b> <span class="dim">${d.tier}</span><br><span class="desc">${SA.partDesc(rid, 0)}</span>${lock ? '<br><span class="bad">작업대 2단계(테오의 의뢰)부터 만들 수 있다</span>' : ''}`, btn: '제작', fn: () => craft(rid) });
+        rows.push({ ok, lock, id: rid, pin: true, tier: d.tier, isNew: (prof.newRecipes || []).includes(rid), html: `${d.img ? pimg(d.img) : ico(KIND_IC[d.slot], 'pimg')}<span class="nm" style="color:${SA.TIER_COL[d.tier]}">${d.name}</span><span class="mats">${r.from ? `<span class="mat ${fromOk ? 'ok' : 'bad'}">${SA.PARTS[r.from].name} <span class="nd">필요 1</span><span class="sl">/</span><span class="hv">${fromOk ? '있음' : '없음'}</span></span>` : ''}${matIcons(r.mats, have)}</span>`, tip: `<b>${d.name}</b> <span class="dim">${d.tier}</span><br><span class="desc">${SA.partDesc(rid, 0)}</span>${lock ? '<br><span class="bad">작업대 2단계(테오의 의뢰)부터 만들 수 있다</span>' : ''}`, btn: '제작', fn: () => craft(rid) });
       }
       // 행성: 가진 부품을 올린다
       for (const p of prof.parts.filter(p => SA.canUp(p.id) && !p.lv && SA.PARTS[p.id].slot === cat)) {
@@ -504,7 +507,7 @@ SA.Hangar = (() => {
         const g = SA.GALAXY[gid], b = SA.PARTS[g.base]; if (b.slot !== cat) continue;
         const src = galSrc(gid), c = SA.galCost(gid), okM = prof.credits >= c.cr && Object.keys(c.mats).every(k => have(k) >= c.mats[k]), ok = !!(L3 && src && okM);
         rows.push({ ok, lock: !L3, id: gid, tier: '은하',
-          html: `${b.img ? `<img class="pimg" src="${b.img}">` : ico(KIND_IC[b.slot], 'pimg')}<span class="nm"><span style="color:${SA.TIER_COL['은하']}">${g.name}</span><br><span class="small ${src ? 'ok' : 'bad'}">${SA.PLANET[g.base][0]} ${src ? '있음' : '필요'}</span></span><span class="mats">${costHtml(c, have)}</span>`,
+          html: `${b.img ? pimg(b.img) : ico(KIND_IC[b.slot], 'pimg')}<span class="nm"><span style="color:${SA.TIER_COL['은하']}">${g.name}</span><br><span class="small ${src ? 'ok' : 'bad'}">${SA.PLANET[g.base][0]} ${src ? '있음' : '필요'}</span></span><span class="mats">${costHtml(c, have)}</span>`,
           tip: `<b style="color:${SA.TIER_COL['은하']}">${g.name}</b> ← ${SA.PLANET[g.base][0]}<br><span class="desc">${g.fx}</span><br><span class="dim">주 스탯 ×${SA.GAL_MUL} · 최대 내구도 ${SA.GAL_MAX} · 전용 「${SA.MODS[SA.planetMod(g.base)].name}」 유지</span>${L3 ? '' : '<br><span class="bad">작업대 3단계부터</span>'}`, btn: '은하 제작', up: true, fn: () => galCraft(gid) });
       }
     } else {
@@ -587,14 +590,14 @@ SA.Hangar = (() => {
     if (!benchSel) benchSel = list[0] || null;
     if (!list.length) left.appendChild(h('div', 'dim small pad', '부품이 없다.'));
     for (const p of list) {
-      const r = p.dur / p.max, tl = h('div', 'ptile t-' + SA.partTier(p) + (benchSel === p ? ' on' : ''), `${partIcon(p)}${equipped.has(p.uid) ? '<span class="eq">장착</span>' : ''}${p.lv ? `<span class="lv">${'★'.repeat(p.lv)}</span>` : ''}<span class="db"><i style="width:${r * 100}%;background:${durCol(r)}"></i></span>`);
+      const r = p.dur / p.max, tl = h('div', 'ptile t-' + SA.partTier(p) + (benchSel === p ? ' on' : ''), `${partIcon(p, 56)}${equipped.has(p.uid) ? '<span class="eq">장착</span>' : ''}${p.lv ? `<span class="lv">${'★'.repeat(p.lv)}</span>` : ''}<span class="db"><i style="width:${r * 100}%;background:${durCol(r)}"></i></span>`);
       tl.onmouseenter = (e) => SA.UI.showTipHtml(e, `<b>${SA.partHtml(p)}</b>`); tl.onmouseleave = SA.UI.hideTip;
       tl.onclick = () => { benchSel = p; render(); };
       left.appendChild(tl);
     }
     if (benchSel) {
       const p = benchSel, d = SA.PARTS[p.id], r = p.dur / p.max;
-      right.appendChild(h('div', 'iinfo', `${partIcon(p)}<div><b>${SA.partHtml(p)}</b><div class="small"><span class="tier t-${SA.partTier(p)}">${SA.partTier(p)}</span> ${equipped.has(p.uid) ? '<span class="dim">· 장착 중</span>' : ''}</div></div>`));
+      right.appendChild(h('div', 'iinfo', `${partIcon(p, 46)}<div><b>${SA.partHtml(p)}</b><div class="small"><span class="tier t-${SA.partTier(p)}">${SA.partTier(p)}</span> ${equipped.has(p.uid) ? '<span class="dim">· 장착 중</span>' : ''}</div></div>`));
       right.appendChild(h('div', 'small', `내구도 <span class="db wide"><i style="width:${r * 100}%;background:${durCol(r)}"></i></span> ${Math.round(p.dur)}/${Math.round(p.max)} · 성능 ${Math.round(SA.Combat.eff(p) * 100)}%`));
       right.appendChild(h('div', 'small desc', SA.partFullDesc(p)));
       const acts = h('div', 'acts');
@@ -629,7 +632,7 @@ SA.Hangar = (() => {
       const pk = h('div', 'lvcard next', `<div class="hd"><b>행성 설계도 고르기</b><span class="chip">${prof.pbpPick}장 남음</span></div><div class="small dim">테오: "하나 골라요. 도면은 제가 복원해 둘게요." — 장착 중 → 가진 부품 → 아는 제작법 순</div>`);
       const g = h('div', 'pkgrid');
       for (const id of ids) {
-        const pm = SA.MODS[SA.planetMod(id)], d = SA.PARTS[id], b = h('button', 'pk', `${d.img ? `<img src="${d.img}">` : ico(KIND_IC[d.slot], '')}<span><b style="color:${SA.TIER_COL['행성']}">${SA.PLANET[id][0]}</b><br><span class="small dim">${d.name}${eq.has(id) ? ' · 장착 중' : own.has(id) ? ' · 보유' : ''}</span></span>`);
+        const pm = SA.MODS[SA.planetMod(id)], d = SA.PARTS[id], b = h('button', 'pk', `${d.img ? pimg(d.img, 32, '') : ico(KIND_IC[d.slot], '')}<span><b style="color:${SA.TIER_COL['행성']}">${SA.PLANET[id][0]}</b><br><span class="small dim">${d.name}${eq.has(id) ? ' · 장착 중' : own.has(id) ? ' · 보유' : ''}</span></span>`);
         tip(b, `<b>${SA.PLANET[id][0]}</b> ← ${d.name}<br>전용 「${pm.name}」 ${pm.desc}`);
         b.onclick = () => { if (prof.pbpPick <= 0) return; SA.Bench.grantPlanet(id); prof.pbpPick--; toast(`행성 설계도 등록: ${SA.PLANET[id][0]}`, SA.TIER_COL['행성']); SA.Audio.sfx('unlock'); save(); render(); hud(); };
         g.appendChild(b);
