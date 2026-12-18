@@ -21,6 +21,7 @@ SA.Render = (() => {
   const loadProgress = () => loaded / total;
   const load = (done) => {
     const list = [['poi_distress', 'assets/poi_distress.png'], ['hex', 'assets/hex_hull.png'], ['beacon', 'assets/beacon.png'], ['hexTurret', 'assets/hex_turret.png'], ['swift', 'assets/swift_hull.png'], ['ace', SA.SHIPS.ace.img], ['bastion', 'assets/bastion_hull.png'], ['arsenal', 'assets/arsenal_hull.png'], ['flame', 'assets/engine_flame.png'], ['ast_rock', 'assets/m_rock.png'], ['ast_planet', 'assets/m_planetoid.png'], ['ast_shard', 'assets/m_shard.png'], ['box_crate', 'assets/box_crate.png'], ['box_locked', 'assets/box_locked.png'], ['sub_drone', 'assets/sub_drone.png'], ['poi_wreck', 'assets/poi_wreck.png'], ['poi_pod', 'assets/poi_pod.png'], ['sub_mg', 'assets/p_mg.png'], ['sub_flamer', 'assets/p_flamer.png'], ['sub_mine', 'assets/p_mine.png'], ['sub_sdrone', 'assets/p_sdrone.png'], ['sub_intercept', 'assets/p_intercept.png'], ['sub_hturret', 'assets/p_hturret.png'], ['sub_chain', 'assets/p_chain.png'], ['i_pod', 'assets/i_pod.png']];
+    for (const g of ['ships', 'enemies', 'subs']) for (const id in SA.PX2X[g]) list.push(['px_' + g + '_' + id, SA.PX2X[g][id]]);   // 2배 진짜 도트 (v0.121)
     for (const id in SA.ENEMIES) { const d = SA.ENEMIES[id]; if (!d.img) continue; list.push(['en_' + id, d.img]);
       if (d.anim) for (let k = 1; k < d.anim.n; k++) list.push(['en_' + id + '_' + k, d.img.replace(/_0\.png$/, '_' + k + '.png')]); }   // 애니메이션 프레임 xxx_0..n-1.png
     for (const id in SA.ITEMS) if (SA.ITEMS[id].img) list.push(['it_' + id, SA.ITEMS[id].img]);
@@ -45,6 +46,11 @@ SA.Render = (() => {
     const fit = (k, w, h) => { if (IMG[k]) pre[k] = shrink(IMG[k], w * Z, h * Z); };
     for (const k of LUMINA_FRAMES) if (IMG[k]) pre[k] = shrink(IMG[k], SA.RIFT.spr.w * 3, SA.RIFT.spr.h * 3);   // 아레나 확대 배율이 2보다 커도 선명하도록 월드 크기의 3배로 줄여 둔다
     fit('box_crate', 25, 14); fit('box_locked', 18, 25); fit('sub_drone', 11, 11); fit('poi_wreck', 72, 28); fit('poi_pod', 66, 32); fit('sub_mg', 12, 8.9); fit('sub_flamer', 12, 8.66); fit('sub_mine', 11, 6.46); fit('sub_sdrone', 9.9, 12); fit('sub_intercept', 11, 10); fit('sub_hturret', 7, 12); fit('sub_chain', 14, 5.1); fit('i_pod', 13, 17); fit('poi_distress', 16, 18); fit('beacon', 40, 39); fit('collector', SA.COLLECTOR.w, SA.COLLECTOR.h);
+    // 2배 진짜 도트가 있으면 부드러운 축소본을 대신한다 (px = 번짐 없이 그리라는 표시)
+    const px = (k) => { const im = IMG[k]; if (im) im.px = true; return im; };
+    for (const id in SA.PX2X.ships) if (px('px_ships_' + id) && id !== 'hex') pre[id] = IMG['px_ships_' + id];
+    for (const id in SA.PX2X.enemies) if (px('px_enemies_' + id)) pre['en_' + id] = IMG['px_enemies_' + id];
+    for (const id in SA.PX2X.subs) if (px('px_subs_' + id)) pre['sub_' + id] = IMG['px_subs_' + id];
     // 엄폐물: 크기 단계별로 미리 축소 (작은 원본은 그대로 확대)
     for (const k of ['rock', 'shard']) if (IMG['ast_' + k]) {
       const im = IMG['ast_' + k]; pre['ast_' + k] = [24, 48, 96].map(d => { const s = d * Z / Math.max(im.width, im.height); return shrink(im, im.width * s, im.height * s); });
@@ -642,7 +648,7 @@ SA.Render = (() => {
     const id = isW ? N.sprite : 'convoy_ship', D = SA.ENEMIES[id], spr = pre['en_' + id], k = 1;
     const w = D.size[0] * k, h = D.size[1] * k;
     ctx.save(); ctx.translate(a.x, a.y); ctx.rotate((a.face || 0) + Math.PI / 2);
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = !(spr && spr.px);   // 2배 진짜 도트는 번짐 없이 (v0.121)
     if (spr) ctx.drawImage(a.flash > 0 ? flashOf(spr) : spr, -w / 2, -h / 2, w, h);
     ctx.restore();
     const col = isW ? N.color : '#8fb6ff';
@@ -671,7 +677,7 @@ SA.Render = (() => {
       ctx.save(); ctx.translate(e.x + (e.windT > 0 ? Math.sin(R.t * 90) * 1.4 : 0), e.y); ctx.rotate((D.ai === 'turret' ? e.a : e.face) + Math.PI / 2);
       if (e.inv > 0) ctx.globalAlpha = 0.5;
       if (e.type === 'corrode') { const pu = 1 + 0.05 * Math.sin(R.t * 5 + e.homeX); ctx.scale(pu, pu); }   // 침식체는 숨 쉬듯 맥동
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = !spr.px;   // 2배 진짜 도트는 번짐 없이 (v0.121)
       ctx.drawImage(fl ? flashOf(spr) : spr, -w * pv[0], -h * pv[1], w, h);
       ctx.restore();
       if (e.stun > 0) label(ctx, '기절', e.x, e.y - e.r - 12, '#8fd3ff', 6);
@@ -735,7 +741,7 @@ SA.Render = (() => {
     const id = R.player.ship, s = SA.SHIPS[id];
     const w = s.size[0], h = s.size[1], ox = x - s.mount[0] * w, oy = y - s.mount[1] * h;
     ctx.imageSmoothingEnabled = false;
-    if (id === 'hex' && IMG.hex) ctx.drawImage(IMG.hex, Math.round(ox * 2) / 2, Math.round(oy * 2) / 2, w, h);
+    if (id === 'hex' && IMG.hex) ctx.drawImage(IMG.px_ships_hex || IMG.hex, Math.round(ox * 2) / 2, Math.round(oy * 2) / 2, w, h);   // 2배 진짜 도트 우선 (v0.121)
     else if (pre[id]) ctx.drawImage(pre[id], Math.round(ox * 2) / 2, Math.round(oy * 2) / 2, w, h);
     else { // 이미지를 못 불러왔을 때 대체 도형
       ctx.fillStyle = '#3b4050'; ctx.strokeStyle = '#0b0c10'; ctx.lineWidth = 1;
@@ -750,6 +756,11 @@ SA.Render = (() => {
     ctx.restore();
   };
 
+  // 서브 장비 그리기 (v0.121): 2배 진짜 도트면 그림 크기 그대로(월드 = 도트/2), 번짐 없이. 아니면 예전처럼 부드럽게
+  const subImg = (ctx, spr, x, y, w, h) => {
+    if (spr.px) { const pw = spr.width / 2, ph = spr.height / 2; ctx.imageSmoothingEnabled = false; ctx.drawImage(spr, x * pw / w, y * ph / h, pw, ph); }
+    else { ctx.imageSmoothingEnabled = true; ctx.drawImage(spr, x, y, w, h); }
+  };
   const drawPlayer = (ctx, R) => {
     const P = R.player;
     const blink = P.invuln > 0 && P.rollT <= 0 && P.shieldT <= 0 && Math.floor(R.t * 20) % 2 === 0;
@@ -764,15 +775,15 @@ SA.Render = (() => {
     if (!blink) drawShip(ctx, R, P.x, P.y, P.aim);
     for (const sb of P.subs) {
       ctx.save(); ctx.translate(sb.x, sb.y);
-      if (sb.part.id === 'drone') { if (pre.sub_drone) { ctx.rotate(sb.ang + Math.PI / 2); ctx.imageSmoothingEnabled = true; ctx.drawImage(pre.sub_drone, -5.5, -5.5, 11, 11); } else { ctx.fillStyle = '#ffe6a8'; ctx.fillRect(-2.5, -2.5, 5, 5); ctx.fillStyle = '#0d1018'; ctx.fillRect(-1, -1, 2, 2); } }
-      else if (sb.part.id === 'sdrone' && pre.sub_sdrone) { ctx.rotate(sb.orb); ctx.imageSmoothingEnabled = true; ctx.drawImage(pre.sub_sdrone, -4.95, -6, 9.9, 12); }   // 방패 드론 도트 (볼록한 방패 면이 탄이 오는 쪽 = 기체 바깥을 향한다)
-      else if (sb.part.id === 'intercept' && pre.sub_intercept) { ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); ctx.imageSmoothingEnabled = true; ctx.drawImage(pre.sub_intercept, -5.2, -5.3, 11, 10); }   // 요격 레이저 포탑 도트 (포신 = 조준 방향)
-      else if (sb.part.id === 'hturret' && pre.sub_hturret) { ctx.rotate(sb.ang + Math.PI / 2); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); ctx.imageSmoothingEnabled = true; ctx.drawImage(pre.sub_hturret, -3.5, -6.6, 7, 12); }   // 유도탄 포탑 도트 (도트는 위쪽이 발사 방향)
-      else if (sb.part.id === 'chain' && pre.sub_chain) { ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); ctx.imageSmoothingEnabled = true; ctx.drawImage(pre.sub_chain, -2.5, -2.55, 14, 5.1); }   // 전기 사슬 도트 (집게가 오른쪽 = 조준 방향)
+      if (sb.part.id === 'drone') { if (pre.sub_drone) { ctx.rotate(sb.ang + Math.PI / 2); subImg(ctx, pre.sub_drone, -5.5, -5.5, 11, 11); } else { ctx.fillStyle = '#ffe6a8'; ctx.fillRect(-2.5, -2.5, 5, 5); ctx.fillStyle = '#0d1018'; ctx.fillRect(-1, -1, 2, 2); } }
+      else if (sb.part.id === 'sdrone' && pre.sub_sdrone) { ctx.rotate(sb.orb); subImg(ctx, pre.sub_sdrone, -4.95, -6, 9.9, 12); }   // 방패 드론 도트 (볼록한 방패 면이 탄이 오는 쪽 = 기체 바깥을 향한다)
+      else if (sb.part.id === 'intercept' && pre.sub_intercept) { ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); subImg(ctx, pre.sub_intercept, -5.2, -5.3, 11, 10); }   // 요격 레이저 포탑 도트 (포신 = 조준 방향)
+      else if (sb.part.id === 'hturret' && pre.sub_hturret) { ctx.rotate(sb.ang + Math.PI / 2); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); subImg(ctx, pre.sub_hturret, -3.5, -6.6, 7, 12); }   // 유도탄 포탑 도트 (도트는 위쪽이 발사 방향)
+      else if (sb.part.id === 'chain' && pre.sub_chain) { ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); subImg(ctx, pre.sub_chain, -2.5, -2.55, 14, 5.1); }   // 전기 사슬 도트 (집게가 오른쪽 = 조준 방향)
       else if (sb.part.id === 'sdrone') { ctx.fillStyle = '#8ff0ff'; ctx.fillRect(-3, -3, 6, 6); ctx.fillStyle = '#0d1018'; ctx.fillRect(-1.5, -1.5, 3, 3); ctx.strokeStyle = 'rgba(143,240,255,0.5)'; ctx.lineWidth = 1; ctx.strokeRect(-4.5, -4.5, 9, 9); }
-      else if (sb.part.id === 'mg' && pre.sub_mg) { ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); ctx.imageSmoothingEnabled = true; ctx.drawImage(pre.sub_mg, -4.6, -4.45, 12, 8.9); }   // 기관포 포탑 도트 (총구가 오른쪽 = 조준 방향)
-      else if (sb.part.id === 'flamer' && pre.sub_flamer) { ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); ctx.imageSmoothingEnabled = true; ctx.drawImage(pre.sub_flamer, -4.15, -3.13, 12, 8.66); }   // 화염 방사 포탑 도트 (노즐 = 조준 방향)
-      else if (sb.part.id === 'mine' && pre.sub_mine) { ctx.rotate(Math.PI / 2); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); ctx.imageSmoothingEnabled = true; ctx.drawImage(pre.sub_mine, -5.5, -3.23, 11, 6.46); }   // 지뢰 투하기 도트 (집게 쪽이 기체 뒤를 향한다)
+      else if (sb.part.id === 'mg' && pre.sub_mg) { ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); subImg(ctx, pre.sub_mg, -4.6, -4.45, 12, 8.9); }   // 기관포 포탑 도트 (총구가 오른쪽 = 조준 방향)
+      else if (sb.part.id === 'flamer' && pre.sub_flamer) { ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); subImg(ctx, pre.sub_flamer, -4.15, -3.13, 12, 8.66); }   // 화염 방사 포탑 도트 (노즐 = 조준 방향)
+      else if (sb.part.id === 'mine' && pre.sub_mine) { ctx.rotate(Math.PI / 2); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k); subImg(ctx, pre.sub_mine, -5.5, -3.23, 11, 6.46); }   // 지뢰 투하기 도트 (집게 쪽이 기체 뒤를 향한다)
       else { const c = { intercept: '#7fe3ff', chain: '#9fd8ff', hturret: '#ffb347', flamer: '#ff7a3d', mine: '#ffcf6b', gzcharge: '#fff3a8' }[sb.part.id] || '#c9b27a';
         ctx.rotate(sb.ang); const k = SA.SHIPS[P.ship].subScale || 1; if (k !== 1) ctx.scale(k, k);
         ctx.fillStyle = '#0d1018'; ctx.fillRect(-2, -2, 8, 4); ctx.fillStyle = c; ctx.fillRect(-1, -1, 6, 2);

@@ -438,12 +438,21 @@ SA.QUICK = [{ n: 1, id: 'repairkit' }, { n: 2, id: 'canister' }, { n: 3, id: 'st
 SA.KIND_NAME = { mchip: '개조 칩', pbp: '행성 설계도', mat: '재료', umat: '상위 재료', cell: '동력원', use: '소모품', key: '해독키', lore: '정보', data: '정보', bp: '설계도', capsule: '구조', part: '부품', ticket: '고용권' };
 // 강화·행성 레시피에 상위 재료 추가 (한 번만)
 for (const id in SA.RECIPES) Object.assign(SA.RECIPES[id].mats, SA.UMAT_ADD(id));
+// 2배 진짜 도트 (v0.121): 게임 화면(월드)에서만 쓰는 그림. 월드 1칸 = 도트 2×2 = 화면 1픽셀. 축소·번짐 없이 그대로 그린다.
+// 원본(img)은 격납고·로딩·창고 UI에서 그대로 쓴다. 파일은 원본을 보고 만든 별도 그림 (assets/px2x/)
+SA.PX2X = {
+  ships: { ace: 'assets/px2x/ace.png', hex: 'assets/px2x/hex.png', swift: 'assets/px2x/swift.png', bastion: 'assets/px2x/bastion.png', arsenal: 'assets/px2x/arsenal.png' },
+  enemies: { raven: 'assets/px2x/raven.png', mimic: 'assets/px2x/raven.png', n_serena: 'assets/px2x/serena.png', n_volk: 'assets/px2x/volk.png' },
+  subs: { mg: 'assets/px2x/m2_mg.png', flamer: 'assets/px2x/m2_flamer.png', mine: 'assets/px2x/m2_mine.png', sdrone: 'assets/px2x/m2_sdrone.png',
+          intercept: 'assets/px2x/m2_intercept.png', hturret: 'assets/px2x/m2_hturret.png', chain: 'assets/px2x/m2_chain.png', drone: 'assets/px2x/m2_drone.png' },
+};
+
 
 // 기체. mount = 포탑/판정점 (도트 좌표, 0~1 비율)
 SA.SHIPS = {
-  // 단장 전용기 (튜토리얼 프롤로그 전용, 격납고에는 안 나온다). 양쪽 날개에 포 2문 (subScale: 포탑을 크게 그린다)
+  // 단장 전용기 (튜토리얼 프롤로그 전용, 격납고에는 안 나온다). 양쪽 날개에 포 2문 (subScale: 포탑 배율. v0.121부터 1 — 장착 장비가 2배 진짜 도트라 1.7배면 도트가 뭉개지고 2배면 기체를 덮는다. 이전 1.7)
   ace:     { name: '전용기', role: '에이스', price: 0, hidden: true, hp: 120, speed: 165, accel: 18, turn: 22, hitR: 2, sub: 2, act: 2, pas: 3, cargo: [4, 3],
-             img: 'assets/ace_hull.png', size: [27, 40], mount: [0.5, 0.52], subMounts: [[-9.5, 8.5], [9.5, 8.5]], subScale: 1.7, flames: [[10.1, 38.5], [16.4, 38.5]], desc: '3년 전, 단장의 기체.' },
+             img: 'assets/ace_hull.png', size: [27, 40], mount: [0.5, 0.52], subMounts: [[-9.5, 8.5], [9.5, 8.5]], subScale: 1, flames: [[10.1, 38.5], [16.4, 38.5]], desc: '3년 전, 단장의 기체.' },
   hex:     { name: '헥스', role: '기본', price: 0, hp: 100, speed: 130, accel: 14, turn: 18, hitR: 2.5, sub: 2, act: 2, pas: 3, cargo: [4, 4],
              flames: [[11.5, 30.5], [21.5, 30.5]], img: 'assets/hex_hull.png', turretImg: 'assets/hex_turret.png', size: [32, 32], mount: [16.5 / 32, 18.5 / 32],
              subMounts: [[-9, 4], [9, 4]], desc: '모든 능력치가 평균. 지급 기체.' },
