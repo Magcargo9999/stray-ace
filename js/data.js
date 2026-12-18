@@ -425,14 +425,17 @@ SA.PARTS.emp.img = 'assets/p_emp.png';   // EMP 충격파 도트
 SA.PARTS.harpoon.img = 'assets/p_harpoon.png';   // 작살 견인 도트
 SA.PARTS.dump.img = 'assets/p_dump.png';   // 비상 투기 도트
 SA.PARTS.cannon.img = 'assets/p_cannon.png';   // 충전 캐논 도트
-for (const k of ['pulse', 'lance', 'sniper', 'glass', 'swarm']) SA.PARTS[k].img = `assets/p_${k}_v.png`;   // 정사각 칸용: 총구가 위를 향한 세로판. 창고 3×1 칸용 가로판은 아래 부품 완성품 아이템에서 덮어쓴다 (p_<id>.png)   // 주무기 4종 도트 (장비창·창고용, v0.105). 기체에는 달지 않는다(히트박스 가독성)
+// v0.126: 원본 그림이 없던 부품 26종(액티브 6·패시브 19·관측 1) 장비창용 도트 — 기존 부품 도트 팔레트·명암을 따라 새로 그림. 전투 화면용 2배판은 assets/px2x/u_<id>.png
+for (const k of ['orbital', 'reflect', 'gravity', 'overdrive', 'discharge', 'timestop', 'magnet', 'cooler', 'plating', 'engine2', 'cargo', 'exitacc', 'shockplate', 'decoder',
+  'barrier', 'counter', 'grazeamp', 'grazeflow', 'redheart', 'vault', 'secure2', 'deflect', 'execute', 'raven', 'resonator', 'obs1']) SA.PARTS[k].img = `assets/p_${k}.png`;
+for (const k of ['pulse', 'lance', 'sniper', 'glass', 'swarm', 'beam']) SA.PARTS[k].img = `assets/p_${k}_v.png`;   // 정사각 칸용: 총구가 위를 향한 세로판. 창고 3×1 칸용 가로판은 아래 부품 완성품 아이템에서 덮어쓴다 (p_<id>.png)   // 주무기 4종 도트 (장비창·창고용, v0.105). 기체에는 달지 않는다(히트박스 가독성)
 SA.ITEMS.chip.img = 'assets/i_chip.png';   // 비행 기록 칩 도트
 // 부품 완성품 아이템 (필드 드랍용). 탈출하면 부품함으로 들어간다
 for (const id in SA.PARTS) {
   const d = SA.PARTS[id], sz = SA.PART_DROP.size[d.slot];
   SA.ITEMS['pt_' + id] = { name: d.name, w: sz[0], h: sz[1], val: Math.round(d.val * 0.6), kind: 'part', tier: d.tier, part: id, img: d.img, color: SA.TIER_COL[d.tier], desc: `[부품] ${SA.partDesc(id, 0)} 탈출하면 부품함으로 들어간다.` };
 }
-for (const k of ['pulse', 'lance', 'sniper', 'glass', 'swarm']) SA.ITEMS['pt_' + k].img = `assets/p_${k}.png`;   // 창고·화물칸 3×1 칸: 가로판
+for (const k of ['pulse', 'lance', 'sniper', 'glass', 'swarm', 'beam']) SA.ITEMS['pt_' + k].img = `assets/p_${k}.png`;   // 창고·화물칸 3×1 칸: 가로판
 // 아이템 분류 이름
 // 레이드 소모품 단축키: 상단 숫자 1·2·3 = 숫자패드 1·2·3 (화물칸에서 알아서 찾아 쓴다)
 SA.QUICK = [{ n: 1, id: 'repairkit' }, { n: 2, id: 'canister' }, { n: 3, id: 'stardata' }, { n: 4, id: 'accel' }];
@@ -448,7 +451,9 @@ SA.PX2X = {
           intercept: 'assets/px2x/m2_intercept.png', hturret: 'assets/px2x/m2_hturret.png', chain: 'assets/px2x/m2_chain.png', drone: 'assets/px2x/m2_drone.png' },
   // 부품 2배 도트 (v0.124에 찍음). v0.125부터 장비창·작업대·창고는 원본 그림을 쓰고 이 그림은 '기체에 달린 모습'용으로 보관 — 아직 주무기·액티브는 기체에 그리지 않아 안 불러온다
   paths: Object.assign({}, ...['pulse', 'lance', 'sniper', 'glass', 'swarm'].map(k => ({ [`assets/p_${k}.png`]: `assets/px2x/u_${k}.png`, [`assets/p_${k}_v.png`]: `assets/px2x/u_${k}_v.png` })),
-    ...['scatter', 'missile', 'purge', 'shield', 'emp', 'harpoon', 'dump', 'cannon'].map(k => ({ [`assets/p_${k}.png`]: `assets/px2x/u_${k}.png` })), { 'assets/sensor.png': 'assets/px2x/u_sensor.png' }),
+    ...['scatter', 'missile', 'purge', 'shield', 'emp', 'harpoon', 'dump', 'cannon'].map(k => ({ [`assets/p_${k}.png`]: `assets/px2x/u_${k}.png` })), { 'assets/sensor.png': 'assets/px2x/u_sensor.png' },
+    ...['orbital', 'reflect', 'gravity', 'overdrive', 'discharge', 'timestop', 'magnet', 'cooler', 'plating', 'engine2', 'cargo', 'exitacc', 'shockplate', 'decoder', 'barrier', 'counter', 'grazeamp', 'grazeflow', 'redheart', 'vault', 'secure2', 'deflect', 'execute', 'raven', 'resonator', 'obs1']
+      .map(k => ({ [`assets/p_${k}.png`]: `assets/px2x/u_${k}.png` })), { 'assets/p_beam.png': 'assets/px2x/u_beam.png', 'assets/p_beam_v.png': 'assets/px2x/u_beam_v.png' }),
 };
 
 
@@ -647,7 +652,8 @@ for (const gid in SA.GALAXY) {
   SA.PARTS[gid] = Object.assign({}, b, { name: g.name, tier: '은하', val: b.val * 4, base: g.base, gal: true, noUp: true, desc: b.desc + ' ' + g.fx });
   const sz = SA.PART_DROP.size[b.slot];
   SA.ITEMS['pt_' + gid] = { name: g.name, w: sz[0], h: sz[1], val: Math.round(b.val * 4 * 0.6), kind: 'part', tier: '은하', part: gid, img: b.img, color: SA.TIER_COL['은하'], desc: `[부품] ${SA.PARTS[gid].desc} 탈출하면 부품함으로 들어간다.` };
-}
+}for (const gid in SA.GALAXY) { const b = SA.GALAXY[gid].base; if (SA.ITEMS['pt_' + b] && SA.ITEMS['pt_' + gid] && SA.PARTS[b].slot === 'main') SA.ITEMS['pt_' + gid].img = SA.ITEMS['pt_' + b].img; }   // 은하 주무기도 창고 3×1 칸엔 가로판
+
 SA.baseOf = (id) => (SA.PARTS[id] && SA.PARTS[id].base) || id;
 SA.galCost = (gid) => { const g = SA.GALAXY[gid], b = SA.PARTS[g.base]; return { mats: Object.assign({ qcircuit: 2 }, g.mats), cr: b.val * 2 }; };
 
